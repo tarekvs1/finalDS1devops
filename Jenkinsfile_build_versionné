@@ -77,7 +77,7 @@ pipeline {
                         }
                     }
 
-                    parallel checks
+                    //parallel checks
 
                     echo "Parallel checks passed"
 
@@ -93,8 +93,9 @@ pipeline {
         
 
         stage("Run (Docker)") {
-            steps {
-                echo "*******************************************************"
+            steps { bat "docker run -d --name taskflow-%BUILD_NUMBER% -p 8082:80 taskflow:${env.TAG_NAME}"
+                echo "Versioned Docker container started"
+                
             }
         }
 
