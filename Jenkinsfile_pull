@@ -1,6 +1,8 @@
 
 pipeline {
     agent any
+    /*
+    trigger{
         GenericTrigger(
         genericVariables: [
             [key: 'PR_BASE', value: '$.pull_request.base.ref'],
@@ -10,7 +12,8 @@ pipeline {
         regexpFilterText: '$PR_BASE:$PR_ACTION',
         regexpFilterExpression: '^dev:(opened|synchronize|reopened)$'
     )
-
+    }
+    */
 
     stages {
 

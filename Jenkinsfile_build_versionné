@@ -3,7 +3,7 @@
 pipeline {
     agent any
 
-        triggers {
+  /*      triggers {
     GenericTrigger(
         genericVariables: [
             [key: 'TAG', value: '$.ref']
@@ -13,7 +13,7 @@ pipeline {
         regexpFilterExpression: '^refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$'
     )
 }
-
+*/
 
     stages {
 
