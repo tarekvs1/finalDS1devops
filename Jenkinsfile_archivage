@@ -18,6 +18,13 @@ pipeline {
                 bat 'node --version'
                 bat 'docker --version'
                 echo 'Environment ready'
+                bat 'git tag'
+                script {
+                    def version = bat(script: '@git describe --tags --exact-match HEAD',returnStdout: true).trim()
+                    env.TAG_NAME = version
+                    echo "Version detected: ${env.TAG_NAME}"
+                }
+
             }
         }
 
