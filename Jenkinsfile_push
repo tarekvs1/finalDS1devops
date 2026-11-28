@@ -27,7 +27,7 @@ pipeline {
         
         stage("Setup") {
             steps {
-                bat 'node --version'
+                /*bat 'node --version'*/
                 bat 'docker --version'
                 echo 'Environment ready'
             }
