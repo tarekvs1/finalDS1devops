@@ -24,7 +24,26 @@ pipeline {
         
         stage("Build") {
             steps {
-                
+                script {
+                    if (!fileExists("index.html")) {
+                        error "index.html does not exist"
+                    }
+
+                    if (!fileExists("style.css")) {
+                        error "style.css does not exist"
+                    }
+
+                    if (!fileExists("script.js")) {
+                        error "script.js does not exist"
+                    }
+
+                    if (!fileExists("Dockerfile")) {
+                        error "Dockerfile does not exist"
+                    }
+
+                    echo "All files are available"
+                }
+
             }
         }
 
