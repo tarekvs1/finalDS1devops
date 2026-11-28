@@ -62,9 +62,35 @@ pipeline {
                     }
 
                     echo "All files are available"
+                    // Parallel Node.js checks
+                    def checks = [:]
+
+                    ["22", "24"].each { version ->
+                        checks["Node.js ${version}"] = {
+                            bat """
+                                docker run --rm ^
+                                -v "%WORKSPACE%:/app" ^
+                                -w /app ^
+                                node:${version}-alpine ^
+                                node --check script.js
+                            """
+                        }
+                    }
+
+                    parallel checks
+
+                    echo "Parallel checks passed"
+
+                    // Build versioned Docker image
+                    bat "docker build -t taskflow:${env.TAG_NAME} . > artifacts\\build.log 2>&1"
+
+                    echo "Versioned Docker image built successfully"
+
+
                 }
             }
         }
+        
 
         stage("Run (Docker)") {
             steps {
