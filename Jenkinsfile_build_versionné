@@ -176,4 +176,3 @@ Result: ${currentBuild.currentResult}
         }
     }
 }
-/*build existes only on v1.0.0*/
