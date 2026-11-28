@@ -3,6 +3,18 @@
 pipeline {
     agent any
 
+        triggers {
+    GenericTrigger(
+        genericVariables: [
+            [key: 'TAG', value: '$.ref']
+        ],
+        token: 'taskflow-tag',
+        regexpFilterText: '$TAG',
+        regexpFilterExpression: '^refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$'
+    )
+}
+
+
     stages {
 
         stage("Checkout") {
