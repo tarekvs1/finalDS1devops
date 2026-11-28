@@ -100,8 +100,42 @@ pipeline {
         }
 
         stage("Smoke Test") {
-            steps {
-                echo "*******************************************************"
+            steps {script {
+                    def result = powershell(
+                        returnStatus: true,
+                        script: '''
+                            $success = $false
+
+                            for ($i = 0; $i -lt 10 -and !$success; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
+                                    $success = ($response.StatusCode -eq 200)
+                                }
+                                catch {
+                                    Start-Sleep -Seconds 2
+                                }
+                            }
+
+                            if ($success) {
+                                "PASSED - Versioned TaskFlow is responding correctly" |
+                                    Out-File artifacts/smoke-test.txt -Encoding utf8
+                                exit 0
+                            }
+
+                            "FAILED - Versioned TaskFlow is not responding" |
+                                Out-File artifacts/smoke-test.txt -Encoding utf8
+                            exit 1
+                        '''
+                    )
+
+                    if (result != 0) {
+                        error "Smoke Test Failed"
+                    }
+
+                    echo "Smoke Test Passed"
+                }
+
+                
             }
         }
 
