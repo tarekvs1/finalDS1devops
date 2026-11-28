@@ -171,4 +171,46 @@ pipeline {
             }
         }
     }
+    post {
+    always {
+        // Create artifacts folder and missing files
+        bat '''
+            if not exist artifacts mkdir artifacts
+            if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
+            if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
+        '''
+
+        // Generate report
+        writeFile(
+            file: 'artifacts/pipeline-report.txt',
+            text: """TASKFLOW BUILD REPORT
+
+            Job: ${env.JOB_NAME}
+            Build: ${env.BUILD_NUMBER}
+            URL: ${env.BUILD_URL}
+            Version: ${env.TAG_NAME ?: 'Not detected'}
+            Result: ${currentBuild.currentResult}
+            """
+        )
+
+        // Archive artifacts
+        archiveArtifacts(
+            artifacts: 'artifacts/*',
+            fingerprint: true
+        )
+
+        // Remove Docker container
+        bat 'docker rm -f taskflow-%BUILD_NUMBER% 2>nul || exit /b 0'
+
+        echo "Pipeline cleanup completed"
+    }
+
+    success {
+        echo "VERSIONED BUILD PIPELINE PASSED"
+    }
+
+    failure {
+        echo "VERSIONED BUILD PIPELINE FAILED"
+    }
+}
 }
