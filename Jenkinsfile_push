@@ -1,9 +1,9 @@
 
 pipeline {
     agent any
-/*last update in v1.0.1*/
 
-    /*
+
+    
         triggers {
     GenericTrigger(
         genericVariables: [
@@ -14,7 +14,7 @@ pipeline {
         regexpFilterExpression: '^refs/heads/dev$'
     )
 }
-*/
+
 
     stages {
 
