@@ -63,6 +63,9 @@ pipeline {
         stage("Run (Docker)") {
             steps {
                echo "*******************************************************"
+               bat 'docker run -d --name taskflow-push-%BUILD_NUMBER% -p 8082:80 taskflow-push:%BUILD_NUMBER%'
+
+                echo "Docker container started"
             }
         }
 
@@ -70,9 +73,40 @@ pipeline {
         stage("Smoke Test") {
             steps {
                 echo "*******************************************************"
-                bat 'docker run -d --name taskflow-push-%BUILD_NUMBER% -p 8082:80 taskflow-push:%BUILD_NUMBER%'
+                script {
+    def result = powershell(
+        returnStatus: true,
+        script: '''
+            $success = $false
 
-                echo "Docker container started"
+            for ($i = 0; $i -lt 10 -and !$success; $i++) {
+                try {
+                    $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
+                    $success = ($response.StatusCode -eq 200)
+                }
+                catch {
+                    Start-Sleep -Seconds 2
+                }
+            }
+
+            if ($success) {
+                "PASSED - TaskFlow is responding correctly" |
+                    Out-File artifacts/smoke-test.txt -Encoding utf8
+                exit 0
+            }
+
+            "FAILED - TaskFlow is not responding" |
+                Out-File artifacts/smoke-test.txt -Encoding utf8
+            exit 1
+        '''
+    )
+
+    if (result != 0) {
+        error "Smoke Test Failed"
+    }
+
+    echo "Smoke Test Passed"
+}
         }
         }
 
