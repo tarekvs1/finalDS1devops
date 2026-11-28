@@ -23,7 +23,10 @@ pipeline {
 
         stage("Setup") {
             steps {
+                bat 'echo TEST NODE'
+                bat 'where node'
                 bat 'node --version'
+                bat 'echo NODE TEST FINISHED'
                 bat 'docker --version'
 
                 script {
@@ -33,7 +36,7 @@ pipeline {
 
                     echo "Version detected: ${env.TAG_NAME}"
                 }
-                echo "helooooooooooo"
+                
             }
         }
 
