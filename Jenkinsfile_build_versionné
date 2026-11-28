@@ -23,11 +23,9 @@ pipeline {
 
         stage("Setup") {
             steps {
-                bat 'echo TEST NODE'
-                bat 'where node'
-                bat 'node --version'
-                bat 'echo NODE TEST FINISHED'
                 bat 'docker --version'
+                bat 'node --version'
+                
 
                 script {
                     env.TAG_NAME = env.TAG.replace('refs/tags/', '')
@@ -36,7 +34,7 @@ pipeline {
 
                     echo "Version detected: ${env.TAG_NAME}"
                 }
-                
+                echo "helooooooooooo"
             }
         }
 
