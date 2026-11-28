@@ -61,7 +61,9 @@ pipeline {
         
         stage("Run (Docker)") {
             steps {
-               echo "*******************************************************"
+                bat 'docker build -t taskflow:%BUILD_NUMBER% .'
+                bat 'docker run -d --name taskflow-%BUILD_NUMBER% -p 8082:80 taskflow:%BUILD_NUMBER%'
+                echo "Docker container started"
             }
         }
 
