@@ -17,7 +17,8 @@ pipeline {
 
         stage("Checkout") {
             steps {
-                echo "repo already been checkouted by jenkins configuration, check screenshots file"
+                echo "Repository already checked out by Jenkins"
+                bat 'git fetch --tags'
             }
         }
 
@@ -25,38 +26,34 @@ pipeline {
             steps {
                 bat 'docker --version'
                 bat 'node --version'
-                
 
                 script {
                     env.TAG_NAME = env.TAG.replace('refs/tags/', '')
-
                     bat "git checkout tags/${env.TAG_NAME}"
-
                     echo "Version detected: ${env.TAG_NAME}"
                 }
-                echo "helooooooooooo"
             }
         }
 
         stage("Build") {
             steps {
                 script {
+                    bat 'if not exist artifacts mkdir artifacts'
+
                     if (!fileExists("index.html")) {
                         error "index.html does not exist"
                     }
-
                     if (!fileExists("style.css")) {
                         error "style.css does not exist"
                     }
-
                     if (!fileExists("script.js")) {
                         error "script.js does not exist"
                     }
-
                     if (!fileExists("Dockerfile")) {
                         error "Dockerfile does not exist"
                     }
 
+                    // Parallel Node.js checks
                     def checks = [:]
 
                     ["22", "24"].each { version ->
@@ -77,7 +74,7 @@ pipeline {
                         docker build -t taskflow:${env.TAG_NAME} . > artifacts\\build.log 2>&1
                     """
 
-                    echo "Versioned Docker image built successfully"
+                    echo "Docker image built successfully"
                 }
             }
         }
@@ -85,8 +82,7 @@ pipeline {
         stage("Run (Docker)") {
             steps {
                 bat "docker run -d --name taskflow-%BUILD_NUMBER% -p 8082:80 taskflow:${env.TAG_NAME}"
-
-                echo "Versioned Docker container started"
+                echo "Docker container started"
             }
         }
 
@@ -109,12 +105,12 @@ pipeline {
                             }
 
                             if ($success) {
-                                "PASSED - Versioned TaskFlow is responding" |
+                                "PASSED - TaskFlow is responding" |
                                     Out-File artifacts/smoke-test.txt
                                 exit 0
                             }
 
-                            "FAILED - Versioned TaskFlow is not responding" |
+                            "FAILED - TaskFlow is not responding" |
                                 Out-File artifacts/smoke-test.txt
                             exit 1
                         '''
@@ -136,32 +132,23 @@ pipeline {
                         file: 'artifacts/pipeline-report.txt',
                         text: """TASKFLOW VERSIONED BUILD REPORT
 
-                        Job Name: ${env.JOB_NAME}
-                        Build Number: ${env.BUILD_NUMBER}
-                        Build URL: ${env.BUILD_URL}
-                        Version Tag: ${env.TAG_NAME}
-                        Build Result: ${currentBuild.currentResult}
-
-                        Artifacts:
-                        - build.log
-                        - smoke-test.txt
-                        - pipeline-report.txt
-                        """
+Job: ${env.JOB_NAME}
+Build: ${env.BUILD_NUMBER}
+URL: ${env.BUILD_URL}
+Version: ${env.TAG_NAME}
+Result: ${currentBuild.currentResult}
+"""
                     )
                 }
 
                 archiveArtifacts(
-                    artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+                    artifacts: 'artifacts/*.txt',
                     fingerprint: true
                 )
 
-                echo "Versioned artifacts archived successfully"
-
-
+                echo "Artifacts archived successfully"
             }
-        
         }
-
     }
 
     post {
@@ -179,17 +166,15 @@ pipeline {
                         text: 'Smoke Test not executed.'
                 }
 
-                writeFile(
-                    file: 'artifacts/pipeline-report.txt',
-                    text: """TASKFLOW BUILD REPORT
-
-                    Job: ${env.JOB_NAME}
-                    Build: ${env.BUILD_NUMBER}
-                    URL: ${env.BUILD_URL}
-                    Version: ${env.TAG_NAME ?: 'Not detected'}
-                    Result: ${currentBuild.currentResult}
-                    """
-                )
+                if (!fileExists('artifacts/pipeline-report.txt')) {
+                    writeFile file: 'artifacts/pipeline-report.txt',
+                        text: """TASKFLOW BUILD REPORT
+Job: ${env.JOB_NAME}
+Build: ${env.BUILD_NUMBER}
+Version: ${env.TAG_NAME ?: 'Not detected'}
+Result: ${currentBuild.currentResult}
+"""
+                }
 
                 archiveArtifacts(
                     artifacts: 'artifacts/*.txt',
