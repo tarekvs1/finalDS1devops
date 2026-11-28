@@ -1,7 +1,16 @@
 
 pipeline {
     agent any
-
+        triggers {
+    GenericTrigger(
+        genericVariables: [
+            [key: 'BRANCH', value: '$.ref']
+        ],
+        token: 'taskflow-dev',
+        regexpFilterText: '$BRANCH',
+        regexpFilterExpression: '^refs/heads/dev$'
+    )
+}
 
 
     stages {
