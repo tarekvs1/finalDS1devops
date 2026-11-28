@@ -1,0 +1,53 @@
+
+pipeline {
+    agent any
+
+
+
+    stages {
+
+        stage("Checkout") {
+            steps {
+                
+            }
+        }
+
+        
+        stage("Setup") {
+            steps {
+                
+            }
+        }
+
+        
+        stage("Build") {
+            steps {
+                
+            }
+        }
+
+        
+        stage("Run (Docker)") {
+            steps {
+               
+            }
+        }
+
+    
+        stage("Smoke Test") {
+            steps {
+                
+        }
+
+        
+        
+        stage("Archive Artifacts") {
+            steps {
+        
+     
+            }
+        }    
+    }
+}
+
+
