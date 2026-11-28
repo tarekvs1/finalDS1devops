@@ -122,6 +122,20 @@ pipeline {
             }
         }    
     }
+     post {
+        always {
+            bat 'docker rm -f taskflow-%BUILD_NUMBER% 2>nul || exit /b 0'
+            echo "Docker cleanup completed"
+        }
+
+        success {
+            echo "BUILD AND SMOKE PIPELINE PASSED"
+        }
+
+        failure {
+            echo "BUILD AND SMOKE PIPELINE FAILED"
+        }
+    }
 }
 
 
