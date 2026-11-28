@@ -70,7 +70,40 @@ pipeline {
     
         stage("Smoke Test") {
             steps {
-                echo "*******************************************************"
+                script {
+                    bat 'if not exist artifacts mkdir artifacts'
+
+                    def result = powershell(
+                        returnStatus: true,
+                        script: '''
+                            $success = $false
+
+                            for ($i = 0; $i -lt 10 -and !$success; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
+                                    $success = ($response.StatusCode -eq 200)
+                                }
+                                catch {
+                                    Start-Sleep -Seconds 2
+                                }
+                            }
+
+                            if ($success) {
+                                "PASSED - Application is responding" | Out-File artifacts/smoke-test.txt
+                                exit 0
+                            }
+
+                            "FAILED - Application is not responding" | Out-File artifacts/smoke-test.txt
+                            exit 1
+                        '''
+                    )
+
+                    if (result != 0) {
+                        error "Smoke Test Failed"
+                    }
+
+                    echo "Smoke Test Passed"
+                }
         }
         }
 
