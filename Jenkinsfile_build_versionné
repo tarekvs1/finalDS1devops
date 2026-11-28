@@ -1,4 +1,4 @@
-/*creation du tag for the second time and pushed to the tag v1.0.1*/
+/*creation du tag and pushed to the tag v1.0.1 + trigger*/
 
 pipeline {
     agent any
