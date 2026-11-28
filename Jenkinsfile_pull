@@ -170,7 +170,7 @@ Build Status: ${currentBuild.currentResult}
     failure {
         echo "BUILD AND SMOKE PIPELINE FAILED"
     }
-}
+
 
     }
 
