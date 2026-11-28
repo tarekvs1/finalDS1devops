@@ -123,18 +123,55 @@ pipeline {
         }    
     }
      post {
-        always {
-            bat 'docker rm -f taskflow-%BUILD_NUMBER% 2>nul || exit /b 0'
-            echo "Docker cleanup completed"
+    always {
+        script {
+            bat 'if not exist artifacts mkdir artifacts'
+
+            // Build log
+            if (!fileExists('artifacts/build.log')) {
+                writeFile(
+                    file: 'artifacts/build.log',
+                    text: 'Build completed. Check Jenkins Console Output for details.'
+                )
+            }
+
+            // Smoke test result
+            if (!fileExists('artifacts/smoke-test.txt')) {
+                writeFile(
+                    file: 'artifacts/smoke-test.txt',
+                    text: 'Smoke Test not executed'
+                )
+            }
+
+            // Pipeline report
+            writeFile(
+                file: 'artifacts/pipeline-report.txt',
+                text: """PIPELINE REPORT
+Build Number: ${BUILD_NUMBER}
+Build Status: ${currentBuild.currentResult}
+"""
+            )
+
+            // Archive the three files
+            archiveArtifacts(
+                artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+                fingerprint: true
+            )
         }
 
-        success {
-            echo "BUILD AND SMOKE PIPELINE PASSED"
-        }
+        bat 'docker rm -f taskflow-%BUILD_NUMBER% 2>nul || exit /b 0'
+        echo "Docker cleanup completed"
+    }
 
-        failure {
-            echo "BUILD AND SMOKE PIPELINE FAILED"
-        }
+    success {
+        echo "BUILD AND SMOKE PIPELINE PASSED"
+    }
+
+    failure {
+        echo "BUILD AND SMOKE PIPELINE FAILED"
+    }
+}
+
     }
 }
 
