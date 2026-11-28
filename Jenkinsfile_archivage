@@ -2,8 +2,6 @@
 pipeline {
     agent any
 
-
-
     stages {
 
         stage("Checkout") {
@@ -12,23 +10,25 @@ pipeline {
             }
         }
 
-        
         stage("Setup") {
             steps {
                 bat 'node --version'
                 bat 'docker --version'
                 echo 'Environment ready'
                 bat 'git tag'
+
                 script {
-                    def version = bat(script: '@git describe --tags --exact-match HEAD',returnStdout: true).trim()
+                    def version = bat(
+                        script: '@git describe --tags --exact-match HEAD',
+                        returnStdout: true
+                    ).trim()
+
                     env.TAG_NAME = version
                     echo "Version detected: ${env.TAG_NAME}"
                 }
-
             }
         }
 
-        
         stage("Build") {
             steps {
                 script {
@@ -50,32 +50,25 @@ pipeline {
 
                     echo "All files are available"
                 }
-
             }
         }
 
-        
         stage("Run (Docker)") {
             steps {
-               echo "*******************************************************"
+                echo "*******************************************************"
             }
         }
 
-    
         stage("Smoke Test") {
             steps {
                 echo "*******************************************************"
+            }
         }
-        }
-        
-        
+
         stage("Archive Artifacts") {
             steps {
                 echo "*******************************************************"
-     
             }
-        }    
+        }
     }
 }
-
-
