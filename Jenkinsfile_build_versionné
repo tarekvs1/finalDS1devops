@@ -23,7 +23,7 @@ pipeline {
 
         stage("Setup") {
             steps {
-                bat 'node --version'
+                /*bat 'node --version'
                 bat 'docker --version'
 
                 script {
@@ -32,7 +32,8 @@ pipeline {
                     bat "git checkout tags/${env.TAG_NAME}"
 
                     echo "Version detected: ${env.TAG_NAME}"
-                }
+                }*/
+                echo "helooooooooooo"
             }
         }
 
@@ -175,3 +176,4 @@ Result: ${currentBuild.currentResult}
         }
     }
 }
+/*build existes only on v1.0.0*/
