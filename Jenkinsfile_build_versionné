@@ -1,4 +1,4 @@
-
+/*build versionné dans v1.0.1*/
 pipeline {
     agent any
 
@@ -169,11 +169,11 @@ Result: ${currentBuild.currentResult}
                 if (!fileExists('artifacts/pipeline-report.txt')) {
                     writeFile file: 'artifacts/pipeline-report.txt',
                         text: """TASKFLOW BUILD REPORT
-Job: ${env.JOB_NAME}
-Build: ${env.BUILD_NUMBER}
-Version: ${env.TAG_NAME ?: 'Not detected'}
-Result: ${currentBuild.currentResult}
-"""
+                    Job: ${env.JOB_NAME}
+                    Build: ${env.BUILD_NUMBER}
+                    Version: ${env.TAG_NAME ?: 'Not detected'}
+                    Result: ${currentBuild.currentResult}
+                    """
                 }
 
                 archiveArtifacts(
