@@ -2,7 +2,7 @@
 pipeline {
     agent any
     /*
-    trigger{
+    triggers{
         GenericTrigger(
         genericVariables: [
             [key: 'PR_BASE', value: '$.pull_request.base.ref'],
