@@ -1,9 +1,8 @@
-/*creation du tag and pushed to the tag v1.0.1 + trigger*/
 
 pipeline {
     agent any
 
-  /*      triggers {
+        triggers {
     GenericTrigger(
         genericVariables: [
             [key: 'TAG', value: '$.ref']
@@ -13,7 +12,7 @@ pipeline {
         regexpFilterExpression: '^refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$'
     )
 }
-*/
+
 
     stages {
 
@@ -25,11 +24,11 @@ pipeline {
 
         stage("Setup") {
             steps {
-                /*last update*/
-                /*bat 'node --version'
-                bat 'docker --version'*/
+                last update
+                bat 'node --version'
+                bat 'docker --version'
                 echo 'Environment ready'
-                /*bat 'git tag'*/
+                bat 'git tag'
 
                 script {
                     def version = bat(

@@ -1,7 +1,7 @@
 
 pipeline {
     agent any
-    /*
+    
     trigger{
         GenericTrigger(
         genericVariables: [
@@ -13,7 +13,7 @@ pipeline {
         regexpFilterExpression: '^dev:(opened|synchronize|reopened)$'
     )
     }
-    */
+    
 
     stages {
 
@@ -61,14 +61,49 @@ pipeline {
         
         stage("Run (Docker)") {
             steps {
-               echo "*******************************************************"
+                bat 'docker build -t taskflow:%BUILD_NUMBER% .'
+                bat 'docker run -d --name taskflow-%BUILD_NUMBER% -p 8082:80 taskflow:%BUILD_NUMBER%'
+                echo "Docker container started"
             }
         }
 
     
         stage("Smoke Test") {
             steps {
-                echo "*******************************************************"
+                script {
+                    bat 'if not exist artifacts mkdir artifacts'
+
+                    def result = powershell(
+                        returnStatus: true,
+                        script: '''
+                            $success = $false
+
+                            for ($i = 0; $i -lt 10 -and !$success; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
+                                    $success = ($response.StatusCode -eq 200)
+                                }
+                                catch {
+                                    Start-Sleep -Seconds 2
+                                }
+                            }
+
+                            if ($success) {
+                                "PASSED - Application is responding" | Out-File artifacts/smoke-test.txt
+                                exit 0
+                            }
+
+                            "FAILED - Application is not responding" | Out-File artifacts/smoke-test.txt
+                            exit 1
+                        '''
+                    )
+
+                    if (result != 0) {
+                        error "Smoke Test Failed"
+                    }
+
+                    echo "Smoke Test Passed"
+                }
         }
         }
 
@@ -76,7 +111,12 @@ pipeline {
         
         stage("Archive Artifacts") {
             steps {
-        echo "*******************************************************"
+        archiveArtifacts(
+            artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+            fingerprint: true
+        )
+
+        echo "Required artifacts archived successfully"
      
             }
         }    
