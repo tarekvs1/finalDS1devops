@@ -70,9 +70,9 @@ pipeline {
         stage("Smoke Test") {
             steps {
                 echo "*******************************************************"
-bat 'docker run -d --name taskflow-push-%BUILD_NUMBER% -p 8082:80 taskflow-push:%BUILD_NUMBER%'
+                bat 'docker run -d --name taskflow-push-%BUILD_NUMBER% -p 8082:80 taskflow-push:%BUILD_NUMBER%'
 
-echo "Docker container started"
+                echo "Docker container started"
         }
         }
 
