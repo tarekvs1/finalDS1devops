@@ -159,8 +159,8 @@ pipeline {
 
 
             }
-        }
-    }
+        
+    
 
     }
 
@@ -183,12 +183,12 @@ pipeline {
                     file: 'artifacts/pipeline-report.txt',
                     text: """TASKFLOW BUILD REPORT
 
-Job: ${env.JOB_NAME}
-Build: ${env.BUILD_NUMBER}
-URL: ${env.BUILD_URL}
-Version: ${env.TAG_NAME ?: 'Not detected'}
-Result: ${currentBuild.currentResult}
-"""
+                    Job: ${env.JOB_NAME}
+                    Build: ${env.BUILD_NUMBER}
+                    URL: ${env.BUILD_URL}
+                    Version: ${env.TAG_NAME ?: 'Not detected'}
+                    Result: ${currentBuild.currentResult}
+                    """
                 )
 
                 archiveArtifacts(
