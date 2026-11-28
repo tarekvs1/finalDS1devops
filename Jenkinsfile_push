@@ -115,6 +115,35 @@ pipeline {
         stage("Archive Artifacts") {
             steps {
                 echo "*******************************************************"
+                script {
+    def report = """
+TASKFLOW PIPELINE REPORT
+========================
+
+Job Name: ${env.JOB_NAME}
+Build Number: ${env.BUILD_NUMBER}
+Build URL: ${env.BUILD_URL}
+Branch: dev
+Build Result: ${currentBuild.currentResult}
+
+Artifacts:
+- build.log
+- smoke-test.txt
+- pipeline-report.txt
+"""
+
+    writeFile(
+        file: 'artifacts/pipeline-report.txt',
+        text: report
+    )
+}
+
+archiveArtifacts(
+    artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+    fingerprint: true
+)
+
+echo "Required artifacts archived successfully"
      
             }
         }    
