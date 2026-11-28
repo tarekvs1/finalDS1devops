@@ -141,7 +141,33 @@ pipeline {
 
         stage("Archive Artifacts") {
             steps {
-                echo "*******************************************************"
+                script {
+                    writeFile(
+                        file: 'artifacts/pipeline-report.txt',
+                        text: """TASKFLOW VERSIONED BUILD REPORT
+
+                        Job Name: ${env.JOB_NAME}
+                        Build Number: ${env.BUILD_NUMBER}
+                        Build URL: ${env.BUILD_URL}
+                        Version Tag: ${env.TAG_NAME}
+                        Build Result: ${currentBuild.currentResult}
+
+                        Artifacts:
+                        - build.log
+                        - smoke-test.txt
+                        - pipeline-report.txt
+                        """
+                    )
+                }
+
+                archiveArtifacts(
+                    artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+                    fingerprint: true
+                )
+
+                echo "Versioned artifacts archived successfully"
+
+                
             }
         }
     }
