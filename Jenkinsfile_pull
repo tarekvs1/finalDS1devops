@@ -111,7 +111,12 @@ pipeline {
         
         stage("Archive Artifacts") {
             steps {
-        echo "*******************************************************"
+        archiveArtifacts(
+            artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+            fingerprint: true
+        )
+
+        echo "Required artifacts archived successfully"
      
             }
         }    
