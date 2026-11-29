@@ -148,6 +148,60 @@ echo "Required artifacts archived successfully"
             }
         }    
     }
+
+
+post {
+        always {
+            script {
+                // Create missing artifact files if a stage failed
+                bat '''
+                    if not exist artifacts mkdir artifacts
+                    if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
+                    if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
+                '''
+
+                // Generate pipeline report
+                writeFile(
+                    file: 'artifacts/pipeline-report.txt',
+                    text: """TASKFLOW PIPELINE REPORT
+
+Job Name: ${env.JOB_NAME}
+Build Number: ${env.BUILD_NUMBER}
+Build URL: ${env.BUILD_URL}
+Branch: dev
+Build Result: ${currentBuild.currentResult}
+
+Artifacts:
+- build.log
+- smoke-test.txt
+- pipeline-report.txt
+"""
+                )
+
+                // Archive artifacts after a failure too
+                if (currentBuild.currentResult != 'SUCCESS') {
+                    archiveArtifacts(
+                        artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+                        fingerprint: true,
+                        allowEmptyArchive: true
+                    )
+                }
+            }
+
+            // Docker cleanup
+            bat 'docker rm -f taskflow-push-%BUILD_NUMBER% 2>nul || exit /b 0'
+
+            echo "Docker cleanup completed"
+        }
+
+        success {
+            echo "FULL BUILD PIPELINE PASSED"
+        }
+
+        failure {
+            echo "FULL BUILD PIPELINE FAILED"
+        }
+    }
 }
 
 
