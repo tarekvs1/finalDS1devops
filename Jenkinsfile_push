@@ -62,7 +62,7 @@ pipeline {
         
         stage("Run (Docker)") {
             steps {
-               echo "*******************************************************"
+               
                bat 'docker run -d --name taskflow-push-%BUILD_NUMBER% -p 8082:80 taskflow-push:%BUILD_NUMBER%'
 
                 echo "Docker container started"
@@ -72,7 +72,7 @@ pipeline {
     
         stage("Smoke Test") {
             steps {
-                echo "*******************************************************"
+                
                 script {
     def result = powershell(
         returnStatus: true,
@@ -114,68 +114,68 @@ pipeline {
         
         stage("Archive Artifacts") {
             steps {
-                echo "*******************************************************"
+                
                 script {
-    def report = """
-TASKFLOW PIPELINE REPORT
-========================
+                        def report = """
+                    TASKFLOW PIPELINE REPORT
+                    ========================
 
-Job Name: ${env.JOB_NAME}
-Build Number: ${env.BUILD_NUMBER}
-Build URL: ${env.BUILD_URL}
-Branch: dev
-Build Result: ${currentBuild.currentResult}
+                    Job Name: ${env.JOB_NAME}
+                    Build Number: ${env.BUILD_NUMBER}
+                    Build URL: ${env.BUILD_URL}
+                    Branch: dev
+                    Build Result: ${currentBuild.currentResult}
 
-Artifacts:
-- build.log
-- smoke-test.txt
-- pipeline-report.txt
-"""
+                    Artifacts:
+                    - build.log
+                    - smoke-test.txt
+                    - pipeline-report.txt
+                    """
 
-    writeFile(
-        file: 'artifacts/pipeline-report.txt',
-        text: report
-    )
-}
+                        writeFile(
+                            file: 'artifacts/pipeline-report.txt',
+                            text: report
+                        )
+                    }
 
-archiveArtifacts(
-    artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
-    fingerprint: true
-)
+                    archiveArtifacts(
+                        artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
+                        fingerprint: true
+                    )
 
-echo "Required artifacts archived successfully"
-     
-            }
-        }    
-    }
+                    echo "Required artifacts archived successfully"
+                        
+                                }
+                            }    
+                        }
 
 
-post {
-        always {
-            script {
-                // Create missing artifact files if a stage failed
-                bat '''
-                    if not exist artifacts mkdir artifacts
-                    if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
-                    if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
-                '''
+                    post {
+                            always {
+                                script {
+                                    // Create missing artifact files if a stage failed
+                                    bat '''
+                                        if not exist artifacts mkdir artifacts
+                                        if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
+                                        if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
+                                    '''
 
-                // Generate pipeline report
-                writeFile(
-                    file: 'artifacts/pipeline-report.txt',
-                    text: """TASKFLOW PIPELINE REPORT
+                                    // Generate pipeline report
+                                    writeFile(
+                                        file: 'artifacts/pipeline-report.txt',
+                                        text: """TASKFLOW PIPELINE REPORT
 
-Job Name: ${env.JOB_NAME}
-Build Number: ${env.BUILD_NUMBER}
-Build URL: ${env.BUILD_URL}
-Branch: dev
-Build Result: ${currentBuild.currentResult}
+                    Job Name: ${env.JOB_NAME}
+                    Build Number: ${env.BUILD_NUMBER}
+                    Build URL: ${env.BUILD_URL}
+                    Branch: dev
+                    Build Result: ${currentBuild.currentResult}
 
-Artifacts:
-- build.log
-- smoke-test.txt
-- pipeline-report.txt
-"""
+                    Artifacts:
+                    - build.log
+                    - smoke-test.txt
+                    - pipeline-report.txt
+                    """
                 )
 
                 // Archive artifacts after a failure too
