@@ -1,4 +1,4 @@
-/*test push sur dev v2*/
+/*push vers dev*/
 pipeline {
     agent any
 
