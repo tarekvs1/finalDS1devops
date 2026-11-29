@@ -1,2 +1,6 @@
 jenkinsfile_build_versionné works perfectly
 jenkinsfile_push works perfectly
+jenkinsfile_pull works perfectly
+
+blhi fork the repo before applying any changes
+mrc
