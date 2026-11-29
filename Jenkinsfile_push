@@ -1,4 +1,3 @@
-/*test pour video ------------------------------*/
 pipeline {
     agent any
 
