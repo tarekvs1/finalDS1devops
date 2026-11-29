@@ -1,4 +1,4 @@
-/*mawjoud kn fl tag (famech git tag --fetch)---*/
+
 pipeline {
     agent any
 
@@ -18,15 +18,14 @@ pipeline {
         stage("Checkout") {
             steps {
                 echo "Repository already checked out by Jenkins"
-                
             }
         }
 
-        /*stage("Setup") {
+        stage("Setup") {
             steps {
                 bat 'docker --version'
-                
                 bat 'node --version'
+                bat 'git fetch --tags'
 
                 script {
                     env.TAG_NAME = env.TAG.replace('refs/tags/', '')
@@ -34,9 +33,9 @@ pipeline {
                     echo "Version detected: ${env.TAG_NAME}"
                 }
             }
-        }*/
+        }
 
-        /*stage("Build") {
+        stage("Build") {
             steps {
                 script {
                     bat 'if not exist artifacts mkdir artifacts'
@@ -44,45 +43,32 @@ pipeline {
                     if (!fileExists("index.html")) {
                         error "index.html does not exist"
                     }
+
                     if (!fileExists("style.css")) {
                         error "style.css does not exist"
                     }
+
                     if (!fileExists("script.js")) {
                         error "script.js does not exist"
                     }
+
                     if (!fileExists("Dockerfile")) {
                         error "Dockerfile does not exist"
                     }
 
-                    // Parallel Node.js checks
-                    def checks = [:]
+                    bat 'node --check script.js'
 
-                    ["22", "24"].each { version ->
-                        checks["Node.js ${version}"] = {
-                            bat """
-                                docker run --rm ^
-                                -v "%WORKSPACE%:/app" ^
-                                -w /app ^
-                                node:${version}-alpine ^
-                                node --check script.js
-                            """
-                        }
-                    }
-
-                    parallel checks
-
-                    bat """
-                        docker build -t taskflow:${env.TAG_NAME} . > artifacts\\build.log 2>&1
-                    """
+                    bat 'docker build -t taskflow:%TAG_NAME% . > artifacts\\build.log 2>&1'
 
                     echo "Docker image built successfully"
                 }
             }
-        }*/
+        }
 
         stage("Run (Docker)") {
             steps {
                 bat "docker run -d --name taskflow-%BUILD_NUMBER% -p 8082:80 taskflow:${env.TAG_NAME}"
+
                 echo "Docker container started"
             }
         }
@@ -98,7 +84,13 @@ pipeline {
                             for ($i = 0; $i -lt 10 -and !$success; $i++) {
                                 try {
                                     $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
-                                    $success = ($response.StatusCode -eq 200)
+
+                                    if ($response.StatusCode -eq 200) {
+                                        $success = $true
+                                    }
+                                    else {
+                                        Start-Sleep -Seconds 2
+                                    }
                                 }
                                 catch {
                                     Start-Sleep -Seconds 2
@@ -142,12 +134,7 @@ Result: ${currentBuild.currentResult}
                     )
                 }
 
-                archiveArtifacts(
-                    artifacts: 'artifacts/*.txt',
-                    fingerprint: true
-                )
-
-                echo "Artifacts archived successfully"
+                echo "Pipeline report created"
             }
         }
     }
@@ -170,15 +157,15 @@ Result: ${currentBuild.currentResult}
                 if (!fileExists('artifacts/pipeline-report.txt')) {
                     writeFile file: 'artifacts/pipeline-report.txt',
                         text: """TASKFLOW BUILD REPORT
-                    Job: ${env.JOB_NAME}
-                    Build: ${env.BUILD_NUMBER}
-                    Version: ${env.TAG_NAME ?: 'Not detected'}
-                    Result: ${currentBuild.currentResult}
-                    """
+Job: ${env.JOB_NAME}
+Build: ${env.BUILD_NUMBER}
+Version: ${env.TAG_NAME ?: 'Not detected'}
+Result: ${currentBuild.currentResult}
+"""
                 }
 
                 archiveArtifacts(
-                    artifacts: 'artifacts/*.txt',
+                    artifacts: 'artifacts/*',
                     fingerprint: true
                 )
             }
