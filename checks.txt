@@ -1,1 +1,2 @@
 jenkinsfile_build_versionné works perfectly
+jenkinsfile_push works perfectly
