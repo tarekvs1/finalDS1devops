@@ -1,4 +1,4 @@
-/*ya7lili */
+/*mawjoud kn fl tag (famech git tag --fetch)*/
 pipeline {
     agent any
 
@@ -18,7 +18,7 @@ pipeline {
         stage("Checkout") {
             steps {
                 echo "Repository already checked out by Jenkins"
-                bat 'git fetch --tags'
+                
             }
         }
 
