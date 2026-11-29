@@ -2,29 +2,25 @@
 pipeline {
     agent any
 
-
-    
-        triggers {
-    GenericTrigger(
-        genericVariables: [
-            [key: 'BRANCH', value: '$.ref']
-        ],
-        token: 'taskflow-dev',
-        regexpFilterText: '$BRANCH',
-        regexpFilterExpression: '^refs/heads/dev$'
-    )
-}
-
+    triggers {
+        GenericTrigger(
+            genericVariables: [
+                [key: 'BRANCH', value: '$.ref']
+            ],
+            token: 'taskflow-dev',
+            regexpFilterText: '$BRANCH',
+            regexpFilterExpression: '^refs/heads/dev$'
+        )
+    }
 
     stages {
 
         stage("Checkout") {
             steps {
-                echo "repo already been checkouted by jenkins configuration, check screenshots file"
+                echo "Repo already checked out by Jenkins configuration"
             }
         }
 
-        
         stage("Setup") {
             steps {
                 bat 'node --version'
@@ -33,7 +29,6 @@ pipeline {
             }
         }
 
-        
         stage("Build") {
             steps {
                 script {
@@ -55,123 +50,118 @@ pipeline {
 
                     echo "All files are available"
                 }
-
             }
         }
 
-        
         stage("Run (Docker)") {
             steps {
-               bat 'docker build -t taskflow-push:%BUILD_NUMBER% .'
+                bat '''
+                    if not exist artifacts mkdir artifacts
+                    docker build -t taskflow-push:%BUILD_NUMBER% . > artifacts\\build.log 2>&1
+                '''
+
                 echo "Docker image built successfully"
 
-               bat 'docker run -d --name taskflow-push-%BUILD_NUMBER% -p 8082:80 taskflow-push:%BUILD_NUMBER%'
+                bat 'docker run -d --name taskflow-push-%BUILD_NUMBER% -p 8082:80 taskflow-push:%BUILD_NUMBER%'
 
                 echo "Docker container started"
             }
         }
 
-    
         stage("Smoke Test") {
             steps {
-                
                 script {
-    def result = powershell(
-        returnStatus: true,
-        script: '''
-            $success = $false
+                    def result = powershell(
+                        returnStatus: true,
+                        script: '''
+                            $success = $false
 
-            for ($i = 0; $i -lt 10 -and !$success; $i++) {
-                try {
-                    $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
-                    $success = ($response.StatusCode -eq 200)
-                }
-                catch {
-                    Start-Sleep -Seconds 2
+                            for ($i = 0; $i -lt 10 -and !$success; $i++) {
+                                try {
+                                    $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
+                                    $success = ($response.StatusCode -eq 200)
+                                }
+                                catch {
+                                    Start-Sleep -Seconds 2
+                                }
+                            }
+
+                            if ($success) {
+                                "PASSED - TaskFlow is responding correctly" |
+                                    Out-File artifacts/smoke-test.txt -Encoding utf8
+                                exit 0
+                            }
+
+                            "FAILED - TaskFlow is not responding" |
+                                Out-File artifacts/smoke-test.txt -Encoding utf8
+                            exit 1
+                        '''
+                    )
+
+                    if (result != 0) {
+                        error "Smoke Test Failed"
+                    }
+
+                    echo "Smoke Test Passed"
                 }
             }
-
-            if ($success) {
-                "PASSED - TaskFlow is responding correctly" |
-                    Out-File artifacts/smoke-test.txt -Encoding utf8
-                exit 0
-            }
-
-            "FAILED - TaskFlow is not responding" |
-                Out-File artifacts/smoke-test.txt -Encoding utf8
-            exit 1
-        '''
-    )
-
-    if (result != 0) {
-        error "Smoke Test Failed"
-    }
-
-    echo "Smoke Test Passed"
-}
-        }
         }
 
-        
-        
         stage("Archive Artifacts") {
-    steps {
-        writeFile(
-            file: 'artifacts/pipeline-report.txt',
-            text: """TASKFLOW PIPELINE REPORT
+            steps {
+                writeFile(
+                    file: 'artifacts/pipeline-report.txt',
+                    text: """TASKFLOW PIPELINE REPORT
 Job: ${env.JOB_NAME}
 Build: ${env.BUILD_NUMBER}
 Result: ${currentBuild.currentResult}
 """
-        )
+                )
 
-        archiveArtifacts(
-            artifacts: 'artifacts/*',
-            fingerprint: true
-        )
+                archiveArtifacts(
+                    artifacts: 'artifacts/*',
+                    fingerprint: true
+                )
 
-        echo "Artifacts archived successfully"
+                echo "Artifacts archived successfully"
+            }
+        }
     }
-}   
-                        }
 
+    post {
+        always {
+            bat '''
+                if not exist artifacts mkdir artifacts
+                if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
+                if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
+            '''
 
-                    post {
-    always {
-        bat '''
-            if not exist artifacts mkdir artifacts
-            if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
-            if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
-        '''
-
-        writeFile(
-            file: 'artifacts/pipeline-report.txt',
-            text: """TASKFLOW PIPELINE REPORT
+            writeFile(
+                file: 'artifacts/pipeline-report.txt',
+                text: """TASKFLOW PIPELINE REPORT
 Job: ${env.JOB_NAME}
 Build: ${env.BUILD_NUMBER}
 Result: ${currentBuild.currentResult}
 """
-        )
+            )
 
-        archiveArtifacts(
-            artifacts: 'artifacts/*',
-            fingerprint: true,
-            allowEmptyArchive: true
-        )
+            archiveArtifacts(
+                artifacts: 'artifacts/*',
+                fingerprint: true,
+                allowEmptyArchive: true
+            )
 
-        bat 'docker rm -f taskflow-push-%BUILD_NUMBER% 2>nul'
+            bat 'docker rm -f taskflow-push-%BUILD_NUMBER% 2>nul || exit /b 0'
 
-        echo "Cleanup completed"
-    }
+            echo "Cleanup completed"
+        }
 
-    success {
-        echo "PIPELINE PASSED"
-    }
+        success {
+            echo "PIPELINE PASSED"
+        }
 
-    failure {
-        echo "PIPELINE FAILED"
+        failure {
+            echo "PIPELINE FAILED"
+        }
     }
 }
-}
-
-
