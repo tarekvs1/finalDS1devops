@@ -1,4 +1,6 @@
 /*test push sur dev v2*/
+
+/*test du video*/
 pipeline {
     agent any
 
