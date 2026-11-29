@@ -36,7 +36,7 @@ pipeline {
             }
         }*/
 
-        stage("Build") {
+        /*stage("Build") {
             steps {
                 script {
                     bat 'if not exist artifacts mkdir artifacts'
@@ -78,7 +78,7 @@ pipeline {
                     echo "Docker image built successfully"
                 }
             }
-        }
+        }*/
 
         stage("Run (Docker)") {
             steps {
