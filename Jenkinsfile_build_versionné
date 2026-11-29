@@ -22,10 +22,10 @@ pipeline {
             }
         }
 
-        stage("Setup") {
+        /*stage("Setup") {
             steps {
-                /*bat 'docker --version'*/
-                bat '"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe" --version'
+                bat 'docker --version'
+                
                 bat 'node --version'
 
                 script {
@@ -34,7 +34,7 @@ pipeline {
                     echo "Version detected: ${env.TAG_NAME}"
                 }
             }
-        }
+        }*/
 
         stage("Build") {
             steps {
