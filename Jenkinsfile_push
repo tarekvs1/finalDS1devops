@@ -1,4 +1,3 @@
-/*test push sur dev v2*/
 pipeline {
     agent any
 
