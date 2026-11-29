@@ -115,95 +115,63 @@ pipeline {
         
         
         stage("Archive Artifacts") {
-            steps {
-                
-                script {
-                        def report = """
-                    TASKFLOW PIPELINE REPORT
-                    ========================
+    steps {
+        writeFile(
+            file: 'artifacts/pipeline-report.txt',
+            text: """TASKFLOW PIPELINE REPORT
+Job: ${env.JOB_NAME}
+Build: ${env.BUILD_NUMBER}
+Result: ${currentBuild.currentResult}
+"""
+        )
 
-                    Job Name: ${env.JOB_NAME}
-                    Build Number: ${env.BUILD_NUMBER}
-                    Build URL: ${env.BUILD_URL}
-                    Branch: dev
-                    Build Result: ${currentBuild.currentResult}
+        archiveArtifacts(
+            artifacts: 'artifacts/*',
+            fingerprint: true
+        )
 
-                    Artifacts:
-                    - build.log
-                    - smoke-test.txt
-                    - pipeline-report.txt
-                    """
-
-                        writeFile(
-                            file: 'artifacts/pipeline-report.txt',
-                            text: report
-                        )
-                    }
-
-                    archiveArtifacts(
-                        artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
-                        fingerprint: true
-                    )
-
-                    echo "Required artifacts archived successfully"
-                        
-                                }
-                            }    
+        echo "Artifacts archived successfully"
+    }
+}   
                         }
 
 
                     post {
-                            always {
-                                script {
-                                    // Create missing artifact files if a stage failed
-                                    bat '''
-                                        if not exist artifacts mkdir artifacts
-                                        if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
-                                        if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
-                                    '''
+    always {
+        bat '''
+            if not exist artifacts mkdir artifacts
+            if not exist artifacts\\build.log echo Build log unavailable > artifacts\\build.log
+            if not exist artifacts\\smoke-test.txt echo Smoke Test not executed > artifacts\\smoke-test.txt
+        '''
 
-                                    // Generate pipeline report
-                                    writeFile(
-                                        file: 'artifacts/pipeline-report.txt',
-                                        text: """TASKFLOW PIPELINE REPORT
+        writeFile(
+            file: 'artifacts/pipeline-report.txt',
+            text: """TASKFLOW PIPELINE REPORT
+Job: ${env.JOB_NAME}
+Build: ${env.BUILD_NUMBER}
+Result: ${currentBuild.currentResult}
+"""
+        )
 
-                    Job Name: ${env.JOB_NAME}
-                    Build Number: ${env.BUILD_NUMBER}
-                    Build URL: ${env.BUILD_URL}
-                    Branch: dev
-                    Build Result: ${currentBuild.currentResult}
+        archiveArtifacts(
+            artifacts: 'artifacts/*',
+            fingerprint: true,
+            allowEmptyArchive: true
+        )
 
-                    Artifacts:
-                    - build.log
-                    - smoke-test.txt
-                    - pipeline-report.txt
-                    """
-                )
+        bat 'docker rm -f taskflow-push-%BUILD_NUMBER% 2>nul'
 
-                // Archive artifacts after a failure too
-                if (currentBuild.currentResult != 'SUCCESS') {
-                    archiveArtifacts(
-                        artifacts: 'artifacts/build.log, artifacts/smoke-test.txt, artifacts/pipeline-report.txt',
-                        fingerprint: true,
-                        allowEmptyArchive: true
-                    )
-                }
-            }
-
-            // Docker cleanup
-            bat 'docker rm -f taskflow-push-%BUILD_NUMBER% 2>nul || exit /b 0'
-
-            echo "Docker cleanup completed"
-        }
-
-        success {
-            echo "FULL BUILD PIPELINE PASSED"
-        }
-
-        failure {
-            echo "FULL BUILD PIPELINE FAILED"
-        }
+        echo "Cleanup completed"
     }
+
+    success {
+        echo "PIPELINE PASSED"
+    }
+
+    failure {
+        echo "PIPELINE FAILED"
+    }
+}
 }
 
 
