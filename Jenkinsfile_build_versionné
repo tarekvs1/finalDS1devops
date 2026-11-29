@@ -1,4 +1,4 @@
-/*this verion is in tag v1.0.1*/
+/*this verion is in tag v1.0.0*/
 pipeline {
     agent any
 
@@ -22,18 +22,26 @@ pipeline {
         }
 
         stage("Setup") {
-            steps {
-                bat 'docker --version'
-                bat 'node --version'
-                bat 'git fetch --tags'
+    steps {
+        bat 'docker --version'
+        bat 'node --version'
+        bat 'git fetch --tags'
 
-                script {
-                    env.TAG_NAME = env.TAG.replace('refs/tags/', '')
-                    bat "git checkout tags/${env.TAG_NAME}"
-                    echo "Version detected: ${env.TAG_NAME}"
-                }
+        script {
+            echo "TAG received: ${env.TAG}"
+
+            if (env.TAG == null || env.TAG.trim() == "") {
+                error "ERROR: GitHub did not send the TAG variable"
             }
+
+            env.TAG_NAME = env.TAG.replace('refs/tags/', '')
+
+            bat "git checkout tags/${env.TAG_NAME}"
+
+            echo "Version detected: ${env.TAG_NAME}"
         }
+    }
+}
 
         stage("Build") {
             steps {
