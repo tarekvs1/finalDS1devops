@@ -1,4 +1,4 @@
-/*build versionné dans v1.0.1*/
+/*build only on v1.0.0*/
 pipeline {
     agent any
 
