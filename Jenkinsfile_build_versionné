@@ -1,18 +1,4 @@
 
-
-
-
-
-
-
-
-/*version hethi mawjouda kn fl tag v1.0.0*/
-
-
-
-
-
-
 pipeline {
     agent any
 
