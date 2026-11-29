@@ -69,7 +69,7 @@ pipeline {
 
         stage('Smoke Test') {
             steps {
-                sleep(time: 10, unit: 'SECONDS')
+                sleep(time: 3, unit: 'SECONDS')
 
                 bat 'curl.exe -f -sS -I http://localhost:8083 > smoke-results.txt 2>&1'
 
