@@ -1,4 +1,5 @@
-/*feature*/
+
+/* feature */
 pipeline {
     agent any
 
@@ -11,12 +12,11 @@ pipeline {
             ],
             token: 'quality-check',
             regexpFilterText: '$FILES $ADDED $REMOVED',
-            regexpFilterExpression: '.*(index\\.html|style\\.css|script\\.js).*'
+            regexpFilterExpression: '.*script\\.js.*'
         )
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 echo 'Source code already checked out'
@@ -33,28 +33,15 @@ pipeline {
         stage('Build') {
             steps {
                 script {
-                    if (!fileExists('index.html')) {
-                        error 'index.html is missing'
-                    }
-
-                    if (!fileExists('style.css')) {
-                        error 'style.css is missing'
-                    }
-
                     if (!fileExists('script.js')) {
                         error 'script.js is missing'
-                    }
-
-                    if (!fileExists('Dockerfile')) {
-                        error 'Dockerfile is missing'
                     }
                 }
 
                 writeFile file: 'build-log.txt',
-                    text: 'BUILD LOG\nRequired files: PASSED\n'
+                    text: 'BUILD LOG\n'
 
                 bat 'node --check script.js >> build-log.txt 2>&1'
-
                 bat 'echo JavaScript syntax: PASSED >> build-log.txt'
             }
         }
@@ -62,8 +49,7 @@ pipeline {
         stage('Run (Docker)') {
             steps {
                 bat 'docker build -t taskflow:quality . >> build-log.txt 2>&1'
-
-                bat 'docker run -d --name taskflow-quality -p 8083:80 taskflow:quality >> build-log.txt 2>&1'
+                bat 'docker run -d --name taskflow-quality -p 8083:80 taskflow:quality'
             }
         }
 
@@ -72,7 +58,6 @@ pipeline {
                 sleep(time: 3, unit: 'SECONDS')
 
                 bat 'curl.exe -f -sS -I http://localhost:8083 > smoke-results.txt 2>&1'
-
                 bat 'echo Smoke Test: PASSED >> smoke-results.txt'
             }
         }
@@ -82,12 +67,12 @@ pipeline {
                 writeFile file: 'pipeline-report.txt',
                     text: """
 PIPELINE REPORT
-Pipeline: Code Quality
+Pipeline: JavaScript Code Quality
 Build Number: ${BUILD_NUMBER}
 Status: ${currentBuild.currentResult}
 """
 
-                archiveArtifacts artifacts: '*.txt',
+                archiveArtifacts artifacts: 'build-log.txt,smoke-results.txt,pipeline-report.txt',
                     fingerprint: true
             }
         }
@@ -95,29 +80,27 @@ Status: ${currentBuild.currentResult}
 
     post {
         always {
-            script {
-                writeFile file: 'pipeline-report.txt',
-                    text: """
+            writeFile file: 'pipeline-report.txt',
+                text: """
 PIPELINE REPORT
-Pipeline: Code Quality
+Pipeline: JavaScript Code Quality
 Build Number: ${BUILD_NUMBER}
 Status: ${currentBuild.currentResult}
 """
 
-                archiveArtifacts artifacts: '*.txt',
-                    allowEmptyArchive: true,
-                    fingerprint: true
-            }
+            archiveArtifacts artifacts: 'build-log.txt,smoke-results.txt,pipeline-report.txt',
+                allowEmptyArchive: true,
+                fingerprint: true
 
             bat 'docker rm -f taskflow-quality 2>NUL || exit /b 0'
         }
 
         success {
-            echo 'Code Quality Pipeline completed successfully!'
+            echo 'JavaScript Code Quality Pipeline completed successfully!'
         }
 
         failure {
-            echo 'Code Quality Pipeline failed!'
+            echo 'JavaScript Code Quality Pipeline failed!'
         }
     }
 }
