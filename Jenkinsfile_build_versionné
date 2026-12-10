@@ -1,87 +1,99 @@
-
 pipeline {
     agent any
 
-    triggers {
-        GenericTrigger(
-            genericVariables: [
-                [key: 'TAG', value: '$.ref']
-            ],
-            token: 'taskflow-tag',
-            regexpFilterText: '$TAG',
-            regexpFilterExpression: '^refs/tags/v[0-9]+\\.[0-9]+\\.[0-9]+$'
+    options {
+        skipDefaultCheckout(true)
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    parameters {
+        gitParameter(
+            name: 'TAG_NAME',
+            type: 'PT_TAG',
+            defaultValue: 'v1.0.0',
+            branch: '',
+            branchFilter: '.*',
+            tagFilter: 'v*',
+            sortMode: 'DESCENDING_SMART',
+            selectedValue: 'TOP',
+            quickFilterEnabled: true,
+            useRepository: '.*finalDS1devops\\.git',
+            description: 'Select the Git tag to test'
         )
     }
 
     stages {
-
-        stage("Checkout") {
-            steps {
-                echo "Repository already checked out by Jenkins"
-            }
-        }
-
-        stage("Setup") {
-    steps {
-        bat 'docker --version'
-        bat 'node --version'
-        bat 'git fetch --tags'
-
-        script {
-            echo "TAG received: ${env.TAG}"
-
-            if (env.TAG == null || env.TAG.trim() == "") {
-                error "ERROR: GitHub did not send the TAG variable"
-            }
-
-            env.TAG_NAME = env.TAG.replace('refs/tags/', '')
-
-            bat "git checkout tags/${env.TAG_NAME}"
-
-            echo "Version detected: ${env.TAG_NAME}"
-        }
-    }
-}
-
-        stage("Build") {
+        stage('Checkout') {
             steps {
                 script {
-                    bat 'if not exist artifacts mkdir artifacts'
-
-                    if (!fileExists("index.html")) {
-                        error "index.html does not exist"
+                    if (!params.TAG_NAME?.trim()) {
+                        error('Please select a Git tag.')
                     }
 
-                    if (!fileExists("style.css")) {
-                        error "style.css does not exist"
+                    if (!(params.TAG_NAME ==~ /^v[0-9]+\.[0-9]+\.[0-9]+$/)) {
+                        error("Invalid tag: ${params.TAG_NAME}. Expected format: vX.Y.Z")
                     }
 
-                    if (!fileExists("script.js")) {
-                        error "script.js does not exist"
-                    }
+                    checkout([
+                        $class: 'GitSCM',
+                        branches: [[name: "refs/tags/${params.TAG_NAME}"]],
+                        userRemoteConfigs: [[
+                            url: 'https://github.com/tarekvs1/finalDS1devops.git'
+                        ]]
+                    ])
 
-                    if (!fileExists("Dockerfile")) {
-                        error "Dockerfile does not exist"
-                    }
-
-                    bat 'node --check script.js'
-
-                    bat 'docker build -t taskflow:%TAG_NAME% . > artifacts\\build.log 2>&1'
-
-                    echo "Docker image built successfully"
+                    echo "Selected version: ${params.TAG_NAME}"
+                    bat 'git rev-parse HEAD'
                 }
             }
         }
 
-        stage("Run (Docker)") {
+        stage('Setup') {
             steps {
-                bat "docker run -d --name taskflow-%BUILD_NUMBER% -p 8082:80 taskflow:${env.TAG_NAME}"
-
-                echo "Docker container started"
+                bat 'if not exist artifacts mkdir artifacts'
+                bat 'docker --version'
+                bat 'node --version'
+                echo 'Environment ready'
             }
         }
 
-        stage("Smoke Test") {
+        stage('Build') {
+            parallel {
+                stage('Node.js 22') {
+                    steps {
+                        bat '''
+                            docker run --rm ^
+                              -v "%WORKSPACE%:/app" ^
+                              -w /app node:22-alpine ^
+                              node --check script.js > artifacts\\node22.log 2>&1
+                        '''
+                    }
+                }
+
+                stage('Node.js 24') {
+                    steps {
+                        bat '''
+                            docker run --rm ^
+                              -v "%WORKSPACE%:/app" ^
+                              -w /app node:24-alpine ^
+                              node --check script.js > artifacts\\node24.log 2>&1
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Run (Docker)') {
+            steps {
+                bat 'docker build -t taskflow:%TAG_NAME% . > artifacts\\build.log 2>&1'
+                bat 'docker rm -f taskflow-%BUILD_NUMBER% 2>nul || exit /b 0'
+                bat 'docker run -d --name taskflow-%BUILD_NUMBER% -p 8082:80 taskflow:%TAG_NAME%'
+                echo 'Docker container started'
+            }
+        }
+
+        stage('Smoke Test') {
             steps {
                 script {
                     def result = powershell(
@@ -91,14 +103,10 @@ pipeline {
 
                             for ($i = 0; $i -lt 10 -and !$success; $i++) {
                                 try {
-                                    $response = Invoke-WebRequest "http://localhost:8082" -UseBasicParsing -TimeoutSec 3
-
-                                    if ($response.StatusCode -eq 200) {
-                                        $success = $true
-                                    }
-                                    else {
-                                        Start-Sleep -Seconds 2
-                                    }
+                                    $response = Invoke-WebRequest `
+                                        "http://localhost:8082" `
+                                        -UseBasicParsing -TimeoutSec 3
+                                    $success = ($response.StatusCode -eq 200)
                                 }
                                 catch {
                                     Start-Sleep -Seconds 2
@@ -118,31 +126,27 @@ pipeline {
                     )
 
                     if (result != 0) {
-                        error "Smoke Test Failed"
+                        error('Smoke Test Failed')
                     }
 
-                    echo "Smoke Test Passed"
+                    echo 'Smoke Test Passed'
                 }
             }
         }
 
-        stage("Archive Artifacts") {
+        stage('Archive Artifacts') {
             steps {
-                script {
-                    writeFile(
-                        file: 'artifacts/pipeline-report.txt',
-                        text: """TASKFLOW VERSIONED BUILD REPORT
-
+                writeFile(
+                    file: 'artifacts/pipeline-report.txt',
+                    text: """TASKFLOW VERSIONED BUILD REPORT
 Job: ${env.JOB_NAME}
 Build: ${env.BUILD_NUMBER}
 URL: ${env.BUILD_URL}
-Version: ${env.TAG_NAME}
+Version: ${params.TAG_NAME}
 Result: ${currentBuild.currentResult}
 """
-                    )
-                }
-
-                echo "Pipeline report created"
+                )
+                echo 'Pipeline report created'
             }
         }
     }
@@ -153,42 +157,47 @@ Result: ${currentBuild.currentResult}
                 bat 'if not exist artifacts mkdir artifacts'
 
                 if (!fileExists('artifacts/build.log')) {
-                    writeFile file: 'artifacts/build.log',
-                        text: 'Build log unavailable.'
+                    writeFile file: 'artifacts/build.log', text: 'Docker build not executed.'
                 }
-
+                if (!fileExists('artifacts/node22.log')) {
+                    writeFile file: 'artifacts/node22.log', text: 'Node.js 22 check not executed.'
+                }
+                if (!fileExists('artifacts/node24.log')) {
+                    writeFile file: 'artifacts/node24.log', text: 'Node.js 24 check not executed.'
+                }
                 if (!fileExists('artifacts/smoke-test.txt')) {
-                    writeFile file: 'artifacts/smoke-test.txt',
-                        text: 'Smoke Test not executed.'
+                    writeFile file: 'artifacts/smoke-test.txt', text: 'Smoke Test not executed.'
                 }
-
                 if (!fileExists('artifacts/pipeline-report.txt')) {
-                    writeFile file: 'artifacts/pipeline-report.txt',
-                        text: """TASKFLOW BUILD REPORT
+                    writeFile(
+                        file: 'artifacts/pipeline-report.txt',
+                        text: """TASKFLOW VERSIONED BUILD REPORT
 Job: ${env.JOB_NAME}
 Build: ${env.BUILD_NUMBER}
-Version: ${env.TAG_NAME ?: 'Not detected'}
+URL: ${env.BUILD_URL}
+Version: ${params.TAG_NAME ?: 'Not selected'}
 Result: ${currentBuild.currentResult}
 """
+                    )
                 }
 
                 archiveArtifacts(
                     artifacts: 'artifacts/*',
-                    fingerprint: true
+                    fingerprint: true,
+                    allowEmptyArchive: true
                 )
             }
 
             bat 'docker rm -f taskflow-%BUILD_NUMBER% 2>nul || exit /b 0'
-
-            echo "Pipeline cleanup completed"
+            echo 'Docker cleanup completed'
         }
 
         success {
-            echo "VERSIONED BUILD PIPELINE PASSED"
+            echo 'VERSIONED BUILD PIPELINE PASSED'
         }
 
         failure {
-            echo "VERSIONED BUILD PIPELINE FAILED"
+            echo 'VERSIONED BUILD PIPELINE FAILED'
         }
     }
 }
