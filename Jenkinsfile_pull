@@ -2,17 +2,7 @@
 pipeline {
     agent any
     
-    triggers{
-        GenericTrigger(
-        genericVariables: [
-            [key: 'PR_BASE', value: '$.pull_request.base.ref'],
-            [key: 'PR_ACTION', value: '$.action']
-        ],
-        token: 'taskflow-pr',
-        regexpFilterText: '$PR_BASE:$PR_ACTION',
-        regexpFilterExpression: '^dev:(opened|synchronize|reopened)$'
-    )
-    }
+
      
     
 
